@@ -15,8 +15,8 @@
                 <div class="card-body">
                     @if(isset($solicitudes) && $solicitudes->count() > 0)
                         <div class="table-responsive">
-                            <table class="table table-hover table-sm align-middle">
-                                <thead class="table-light text-uppercase small">
+                            <table class="table table-sm align-middle solicitudes-table">
+                                <thead class="text-uppercase small">
                                     <tr>
                                         <th>Trabajo</th>
                                         <th>Cliente</th>
@@ -54,9 +54,9 @@
                                                         default => 'warning'
                                                     };
                                                     $estadoTexto = match($solicitud->estado) {
-                                                        'aceptado' => 'Aceptado ✅',
-                                                        'rechazado' => 'Rechazado ❌',
-                                                        default => 'Pendiente ⏳'
+                                                        'aceptado' => 'Aceptado',
+                                                        'rechazado' => 'Rechazado',
+                                                        default => 'Pendiente'
                                                     };
                                                 @endphp
                                                 <span class="badge bg-{{ $badgeClass }}">{{ $estadoTexto }}</span>
@@ -94,7 +94,9 @@
                                                         <a href="{{ route('chats.open-by-solicitud', $solicitud->id_solicitud) }}" class="btn btn-sm btn-outline-secondary">
                                                             <i class="bi bi-chat-dots"></i> Chat
                                                         </a>
-                                                        <button type="button" class="btn btn-sm btn-primary" onclick="openResponseModal('{{ route('jobs.aplicar.aceptar', [$solicitud->id_servicio, $solicitud->id_solicitud]) }}', '{{ route('jobs.aplicar.rechazar', [$solicitud->id_servicio, $solicitud->id_solicitud]) }}')">
+                                                        <button type="button" class="btn btn-sm btn-primary btn-responder"
+                                                            data-accept-url="{{ route('jobs.aplicar.aceptar', [$solicitud->id_servicio, $solicitud->id_solicitud]) }}"
+                                                            data-reject-url="{{ route('jobs.aplicar.rechazar', [$solicitud->id_servicio, $solicitud->id_solicitud]) }}">
                                                             <i class="bi bi-reply"></i> Responder
                                                         </button>
                                                     </div>
@@ -108,38 +110,6 @@
                         <div class="d-flex justify-content-center mt-4">
                             {{ $solicitudes->links() }}
                         </div>
-
-                        <!-- Shared response modal -->
-                        <div class="modal fade" id="responseModal" tabindex="-1" aria-labelledby="responseModalLabel" aria-hidden="true">
-                            <div class="modal-dialog modal-lg modal-dialog-centered">
-                                <div class="modal-content shadow-lg">
-                                    <div class="modal-header border-0">
-                                        <div>
-                                            <h5 class="modal-title" id="responseModalLabel">Responder solicitud</h5>
-                                            <p class="small text-muted mb-0">Acepta o rechaza el trabajo y envía un mensaje opcional al trabajador.</p>
-                                        </div>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                                    </div>
-                                    <form id="responseForm" method="POST" action="">
-                                        @csrf
-                                        <div class="modal-body">
-                                            <div class="mb-3">
-                                                <label for="response_message" class="form-label">Mensaje opcional</label>
-                                                <textarea id="response_message" class="form-control" name="mensaje" rows="5" placeholder="Ej: Hola, comenzaré el trabajo mañana a las 10:00..."></textarea>
-                                            </div>
-                                            <div class="alert alert-info py-2 small">
-                                                Si deseas hablar primero con el solicitante, usa el botón <strong>Chat</strong> antes de aceptar o rechazar.
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer border-0 pt-0">
-                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                            <button type="button" class="btn btn-danger" id="rejectResponseBtn">Rechazar</button>
-                                            <button type="button" class="btn btn-success" id="acceptResponseBtn">Aceptar</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
                     @else
                         <div class="text-center py-5">
                             <i class="bi bi-inbox display-1 text-muted"></i>
@@ -152,6 +122,37 @@
                     @endif
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="responseModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="responseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="responseModalLabel">Responder solicitud</h5>
+                    <p class="small text-muted mb-0">Acepta o rechaza el trabajo y envía un mensaje opcional.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="responseForm" method="POST" action="">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="response_message" class="form-label">Mensaje opcional</label>
+                        <textarea id="response_message" class="form-control" name="mensaje" rows="4" placeholder="Ej: Hola, comenzaré el trabajo mañana a las 10:00..."></textarea>
+                    </div>
+                    <div class="alert alert-info py-2 small mb-0">
+                        Si deseas hablar primero con el solicitante, usa el botón <strong>Chat</strong> antes de aceptar o rechazar.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="rejectResponseBtn">Rechazar</button>
+                    <button type="button" class="btn btn-success" id="acceptResponseBtn">Aceptar</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -171,7 +172,15 @@
         align-items: center;
     }
 
-    .table-hover tbody tr:hover {
+    .solicitudes-table thead {
+        background-color: var(--surface-soft);
+    }
+
+    .solicitudes-table tbody tr {
+        transition: background-color 0.15s ease;
+    }
+
+    .solicitudes-table tbody tr:hover {
         background-color: var(--surface-soft);
     }
 
@@ -183,37 +192,37 @@
 
 @push('scripts')
 <script>
+document.addEventListener('DOMContentLoaded', function() {
+    var modalEl = document.getElementById('responseModal');
+    var responseForm = document.getElementById('responseForm');
+    var messageField = document.getElementById('response_message');
+    var modalInstance = null;
     var currentAcceptUrl = '';
     var currentRejectUrl = '';
 
-    function openResponseModal(acceptUrl, rejectUrl) {
-        currentAcceptUrl = acceptUrl;
-        currentRejectUrl = rejectUrl;
-        document.getElementById('responseForm').action = acceptUrl;
-        document.getElementById('response_message').value = '';
-        var modal = new bootstrap.Modal(document.getElementById('responseModal'));
-        modal.show();
-    }
+    document.querySelectorAll('.btn-responder').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            currentAcceptUrl = this.dataset.acceptUrl;
+            currentRejectUrl = this.dataset.rejectUrl;
+            responseForm.action = currentAcceptUrl;
+            messageField.value = '';
 
-    document.addEventListener('DOMContentLoaded', function() {
-        var rejectBtn = document.getElementById('rejectResponseBtn');
-        var acceptBtn = document.getElementById('acceptResponseBtn');
-        var responseForm = document.getElementById('responseForm');
-        var responseMessage = document.getElementById('response_message');
-
-        if (rejectBtn) {
-            rejectBtn.addEventListener('click', function() {
-                responseForm.action = currentRejectUrl;
-                responseForm.submit();
-            });
-        }
-
-        if (acceptBtn) {
-            acceptBtn.addEventListener('click', function() {
-                responseForm.action = currentAcceptUrl;
-                responseForm.submit();
-            });
-        }
+            if (!modalInstance) {
+                modalInstance = new bootstrap.Modal(modalEl);
+            }
+            modalInstance.show();
+        });
     });
+
+    document.getElementById('rejectResponseBtn').addEventListener('click', function() {
+        responseForm.action = currentRejectUrl;
+        responseForm.submit();
+    });
+
+    document.getElementById('acceptResponseBtn').addEventListener('click', function() {
+        responseForm.action = currentAcceptUrl;
+        responseForm.submit();
+    });
+});
 </script>
 @endpush

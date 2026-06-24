@@ -169,27 +169,35 @@ class JobApplicationController extends Controller
             return redirect()->route('applications.index')->with('error', 'Este trabajo no puede finalizarse en su estado actual.');
         }
 
+        $existingPhotos = $application->fotos_finales ?? [];
+        $maxPhotos = 5;
+        $available = $maxPhotos - count($existingPhotos);
+
         $request->validate([
             'detalles_finales' => 'required|string|max:1000',
-            'fotos_finales.*' => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
+            'fotos_finales' => "nullable|array|max:{$available}",
+            'fotos_finales.*' => 'nullable|file|mimes:jpg,jpeg,png,gif,bmp,webp,svg,tiff,tif,pdf|max:10240',
         ], [
             'detalles_finales.required' => 'Describe qué hiciste para finalizar el trabajo.',
-            'fotos_finales.*.image' => 'Cada comprobante debe ser una imagen válida.',
-            'fotos_finales.*.mimes' => 'Las fotos deben ser JPG, JPEG o PNG.',
-            'fotos_finales.*.max' => 'Cada foto no puede superar 5 MB.',
+            'fotos_finales.max' => "Solo puedes agregar {$available} archivo(s) más (máximo {$maxPhotos} en total).",
+            'fotos_finales.*.file' => 'Cada comprobante debe ser un archivo válido.',
+            'fotos_finales.*.mimes' => 'Formatos permitidos: JPG, PNG, GIF, BMP, WebP, SVG, TIFF o PDF.',
+            'fotos_finales.*.max' => 'Cada archivo no puede superar 10 MB.',
         ]);
 
-        $proofPhotos = [];
+        $newPhotos = [];
         if ($request->hasFile('fotos_finales')) {
             foreach ($request->file('fotos_finales') as $photo) {
-                $proofPhotos[] = $photo->store('comprobantes', 'public');
+                $newPhotos[] = $photo->store('comprobantes', 'public');
             }
         }
+
+        $allPhotos = array_merge($existingPhotos, $newPhotos);
 
         $application->update([
             'estado' => 'finalizado',
             'detalles_finales' => $request->detalles_finales,
-            'fotos_finales' => $proofPhotos ?: null,
+            'fotos_finales' => $allPhotos ?: null,
         ]);
 
         return redirect()->route('applications.show', $application)->with('success', 'Trabajo finalizado con éxito. El cliente ahora puede dejar una reseña.');
